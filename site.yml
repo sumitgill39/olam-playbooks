@@ -1,0 +1,8 @@
+---
+- name: Hello World Playbook
+  hosts: all
+  gather_facts: false
+  tasks:
+    - name: Print hello
+      debug:
+        msg: "Hello from OLAM! Host: {{ inventory_hostname }}"
