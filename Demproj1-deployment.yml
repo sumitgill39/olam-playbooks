@@ -1,0 +1,41 @@
+---
+- name: Deploy WAR to Tomcat
+  hosts: all
+  become: yes
+  vars:
+    tomcat_webapps: /opt/tomcat/webapps
+    app_name: "{{ artifact_name | default('sample') }}"
+    war_url: "{{ artifact_url | default('https://tomcat.apache.org/tomcat-9.0-doc/appdev/sample/sample.war') }}"
+
+  tasks:
+    - name: Backup existing app
+      copy:
+        src: "{{ tomcat_webapps }}/{{ app_name }}.war"
+        dest: "{{ tomcat_webapps }}/{{ app_name }}_backup_{{ ansible_date_time.epoch }}.war"
+        remote_src: yes
+      ignore_errors: yes
+
+    - name: Download and deploy WAR
+      get_url:
+        url: "{{ war_url }}"
+        dest: "{{ tomcat_webapps }}/{{ app_name }}.war"
+        owner: tomcat
+        group: tomcat
+        mode: '0644'
+        force: yes
+
+    - name: Wait for app to deploy
+      wait_for:
+        path: "{{ tomcat_webapps }}/{{ app_name }}"
+        state: present
+        timeout: 60
+
+    - name: Verify app is running
+      uri:
+        url: "http://localhost:8080/{{ app_name }}/"
+        status_code: 200
+      register: app_status
+
+    - name: Deployment result
+      debug:
+        msg: "✅ {{ app_name }}.war deployed! HTTP Status: {{ app_status.status }}"
